@@ -1,0 +1,28 @@
+services:                      # the containers that make up your app
+  petclinic:                   # name of the app service
+    build: .                   # build an image using the Dockerfile in this folder
+    image: petclinic:1.0       # name and tag given to that image
+    ports:                     # ports opened to your machine
+      - "8080:8080"            # your machine's port 8080 -> container's port 8080
+    environment:               # variables set inside the container
+      JAVA_OPTS: "-XX:MaxRAMPercentage=75"  # Java heap can use up to 75% of available memory
+    depends_on:                # start order
+      db:                      # wait for the db service
+        condition: service_healthy  # until its health check passes
+
+  db:                          # database service, also its hostname on the network
+    image: postgres:18         # official PostgreSQL 18 image
+    ports: # ports opened to your machine
+      - "5432:5432"
+    environment:               # used when the database is first initialized
+      POSTGRES_DB: petclinic   # create a database called petclinic
+      POSTGRES_PASSWORD: petclinic  # password for the default "postgres" user
+    volumes:                   # storage that outlives the container
+      - postgres-data:/var/lib/postgresql  # named volume -> where Postgres 18 keeps data
+    healthcheck:               # how Docker checks the database is ready
+      test: ["CMD-SHELL", "pg_isready -h localhost -U postgres -d petclinic"]  # ask if Postgres accepts connections
+      interval: 10s            # check every 10 seconds
+      retries: 10              # mark unhealthy after 10 failures in a row
+
+volumes:                       # named volumes managed by Docker
+  postgres-data:               # declares the volume used by db
